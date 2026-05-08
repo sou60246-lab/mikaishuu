@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>未回収の地図</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700&family=DM+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ink:#1a1208;
+  --paper:#f5f0e8;
+  --paper2:#ede8dc;
+  --paper3:#e4ddd0;
+  --sepia:#8b6c42;
+  --sepia-light:#c4a882;
+  --red:#c0392b;
+  --red-faded:#e8b4b0;
+  --teal:#2a6b6e;
+  --teal-faded:#a8cccf;
+  --border:#c4a882;
+  --stamp-red:#b33a2a;
+}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Shippori Mincho',serif;
+  min-height:100vh;
+  background-image:
+    radial-gradient(ellipse at 20% 80%, rgba(196,168,130,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(196,168,130,0.12) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%23f5f0e8'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%23c4a882' opacity='0.08'/%3E%3C/svg%3E");
+}
+header{
+  border-bottom:2px solid var(--border);
+  padding:2rem 1.5rem 1.2rem;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+}
+.title-label{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--sepia-light);text-transform:uppercase;margin-bottom:0.3rem;}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:700;line-height:1.1;color:var(--ink);letter-spacing:-0.01em;}
+h1 span{color:var(--red);font-style:italic;font-weight:400;}
+.stamp{display:inline-block;border:2px solid var(--stamp-red);color:var(--stamp-red);font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.12em;padding:0.3rem 0.6rem;transform:rotate(3deg);opacity:0.85;line-height:1.4;text-align:center;}
+.stats-bar{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--paper2);}
+.stat{flex:1;padding:0.9rem 1rem;text-align:center;border-right:1px solid var(--border);}
+.stat:last-child{border-right:none;}
+.stat-num{font-family:'DM Mono',monospace;font-size:1.6rem;font-weight:400;color:var(--ink);line-height:1;}
+.stat-num.red{color:var(--red);}
+.stat-num.teal{color:var(--teal);}
+.stat-label{font-size:0.68rem;color:var(--sepia);letter-spacing:0.06em;margin-top:0.2rem;}
+.controls{display:flex;gap:0.5rem;flex-wrap:wrap;padding:1rem 1.2rem;border-bottom:1px solid var(--border);align-items:center;background:var(--paper);}
+.tab-btn{background:none;border:1px solid var(--border);color:var(--sepia);padding:0.35rem 1rem;border-radius:2px;font-family:'Shippori Mincho',serif;font-size:0.82rem;cursor:pointer;transition:all 0.15s;letter-spacing:0.04em;}
+.tab-btn:hover{border-color:var(--ink);color:var(--ink);}
+.tab-btn.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.tab-btn.place.active{background:var(--red);border-color:var(--red);}
+.tab-btn.exp.active{background:var(--teal);border-color:var(--teal);}
+.add-btn{margin-left:auto;background:var(--ink);color:var(--paper);border:none;padding:0.42rem 1.1rem;font-family:'Shippori Mincho',serif;font-size:0.82rem;cursor:pointer;letter-spacing:0.06em;border-radius:2px;transition:opacity 0.15s;}
+.add-btn:hover{opacity:0.8;}
+.list{padding:1.5rem;}
+.empty{text-align:center;padding:4rem 1rem;color:var(--sepia-light);font-style:italic;font-size:0.95rem;border:1px dashed var(--border);border-radius:2px;}
+.section-label{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;color:var(--sepia-light);text-transform:uppercase;margin-bottom:0.8rem;margin-top:0.5rem;padding-bottom:0.4rem;border-bottom:1px solid var(--paper3);}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;margin-bottom:2rem;}
+.card{background:var(--paper);border:1px solid var(--border);border-radius:2px;padding:1.2rem;position:relative;transition:transform 0.15s,box-shadow 0.15s;cursor:default;}
+.card:hover{transform:translateY(-2px);box-shadow:3px 4px 0 rgba(139,108,66,0.18);}
+.card.done-card{opacity:0.5;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:2px 2px 0 0;}
+.card.place::before{background:var(--red);}
+.card.experience::before{background:var(--teal);}
+.card-num{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--sepia-light);margin-bottom:0.5rem;letter-spacing:0.06em;}
+.card-title{font-size:1.05rem;font-weight:600;line-height:1.4;color:var(--ink);margin-bottom:0.4rem;}
+.card.done-card .card-title{text-decoration:line-through;}
+.card-note{font-size:0.78rem;color:var(--sepia);line-height:1.65;font-style:italic;}
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:0.9rem;padding-top:0.7rem;border-top:1px solid var(--paper3);}
+.done-btn{display:flex;align-items:center;gap:0.4rem;background:none;border:1px solid var(--border);color:var(--sepia);padding:0.25rem 0.6rem;font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.06em;cursor:pointer;border-radius:2px;transition:all 0.15s;}
+.done-btn:hover{border-color:var(--teal);color:var(--teal);}
+.done-btn.done{background:var(--teal);border-color:var(--teal);color:#fff;}
+.del-btn{background:none;border:none;color:var(--sepia-light);cursor:pointer;font-size:0.9rem;transition:color 0.15s;padding:0.2rem;}
+.del-btn:hover{color:var(--red);}
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.1em;padding:0.15rem 0.45rem;border-radius:1px;text-transform:uppercase;}
+.tag.place{background:var(--red-faded);color:var(--stamp-red);}
+.tag.experience{background:var(--teal-faded);color:var(--teal);}
+.overlay{display:none;position:fixed;inset:0;background:rgba(26,18,8,0.6);z-index:100;align-items:center;justify-content:center;padding:1rem;}
+.overlay.open{display:flex;}
+.modal{background:var(--paper);border:1px solid var(--border);border-radius:2px;padding:2rem;width:100%;max-width:420px;position:relative;}
+.modal::before{content:'✦ 新しい目標 ✦';font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.18em;color:var(--sepia-light);display:block;text-align:center;margin-bottom:1.2rem;}
+.field{margin-bottom:1rem;}
+.field label{display:block;font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;color:var(--sepia);margin-bottom:0.4rem;text-transform:uppercase;}
+.field input,.field textarea,.field select{width:100%;background:var(--paper2);border:1px solid var(--border);border-radius:2px;color:var(--ink);font-family:'Shippori Mincho',serif;font-size:0.9rem;padding:0.55rem 0.7rem;outline:none;transition:border-color 0.15s;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--sepia);background:var(--paper);}
+.field textarea{resize:vertical;min-height:70px;}
+.field select option{background:var(--paper2);}
+.modal-btns{display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1.5rem;}
+.btn-cancel{background:none;border:1px solid var(--border);color:var(--sepia);padding:0.5rem 1rem;border-radius:2px;font-family:'Shippori Mincho',serif;cursor:pointer;font-size:0.85rem;}
+.btn-save{background:var(--ink);color:var(--paper);border:none;padding:0.5rem 1.3rem;border-radius:2px;font-family:'Shippori Mincho',serif;cursor:pointer;font-size:0.85rem;font-weight:600;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="title-label">Personal Map</div>
+    <h1>未回収の<span id="heading-word">地図</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="stamp">UNCLAIMED<br>TERRITORY<br>— 未踏 —</div>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num" id="s-place">0</div><div class="stat-label">未訪の地</div></div>
+  <div class="stat"><div class="stat-num" id="s-exp">0</div><div class="stat-label">未体験</div></div>
+  <div class="stat"><div class="stat-num teal" id="s-done">0</div><div class="stat-label">回収済み</div></div>
+  <div class="stat"><div class="stat-num red" id="s-left">0</div><div class="stat-label">残り</div></div>
+</div>
+
+<div class="controls">
+  <button class="tab-btn active" data-filter="all">すべて</button>
+  <button class="tab-btn place" data-filter="place">🗺 行きたい場所</button>
+  <button class="tab-btn exp" data-filter="experience">✦ やりたいこと</button>
+  <button class="tab-btn" data-filter="done">回収済み</button>
+  <button class="add-btn" id="open-modal">地図に追加 ＋</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="field">
+      <label>カテゴリー</label>
+      <select id="m-cat">
+        <option value="place">🗺 行きたい場所・旅行</option>
+        <option value="experience">✦ やりたいこと・体験</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>タイトル</label>
+      <input type="text" id="m-title" placeholder="例：屋久島の縄文杉を見る">
+    </div>
+    <div class="field">
+      <label>メモ（任意）</label>
+      <textarea id="m-note" placeholder="場所の詳細、一緒に行きたい人、参考情報など..."></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="close-modal">キャンセル</button>
+      <button class="btn-save" id="save-btn">地図に記す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// データをlocalStorageに保存（GitHub Pages用）
+let items=[], filter='all';
+
+function load(){
+  try{const d=localStorage.getItem('unclaimed_map');if(d)items=JSON.parse(d);}catch(e){items=[];}
+  render();
+}
+function save(){
+  try{localStorage.setItem('unclaimed_map',JSON.stringify(items));}catch(e){}
+}
+
+function render(){
+  const heading=filter==='all'?'地図':filter==='done'?'記録':filter==='place'?'場所':'体験';
+  document.getElementById('heading-word').textContent=heading;
+  const places=items.filter(i=>i.cat==='place');
+  const exps=items.filter(i=>i.cat==='experience');
+  const done=items.filter(i=>i.done);
+  const left=items.filter(i=>!i.done);
+  document.getElementById('s-place').textContent=places.filter(i=>!i.done).length;
+  document.getElementById('s-exp').textContent=exps.filter(i=>!i.done).length;
+  document.getElementById('s-done').textContent=done.length;
+  document.getElementById('s-left').textContent=left.length;
+
+  let visible;
+  if(filter==='all') visible=items.filter(i=>!i.done);
+  else if(filter==='done') visible=items.filter(i=>i.done);
+  else visible=items.filter(i=>i.cat===filter&&!i.done);
+
+  const list=document.getElementById('list');
+  if(!visible.length){
+    list.innerHTML=`<div class="empty">${filter==='done'?'まだ回収した場所・体験はありません。':'まだ追加されていません。<br>「地図に追加 ＋」から記録しましょう。'}</div>`;
+    return;
+  }
+  if(filter==='all'){
+    const ps=visible.filter(i=>i.cat==='place');
+    const es=visible.filter(i=>i.cat==='experience');
+    let html='';
+    if(ps.length){html+=`<div class="section-label">未訪の地 — Place</div><div class="cards">${ps.map((it,idx)=>card(it,idx)).join('')}</div>`;}
+    if(es.length){html+=`<div class="section-label">未体験 — Experience</div><div class="cards">${es.map((it,idx)=>card(it,idx+ps.length)).join('')}</div>`;}
+    list.innerHTML=html;
+  } else {
+    list.innerHTML=`<div class="cards">${visible.map((it,idx)=>card(it,idx)).join('')}</div>`;
+  }
+}
+
+function card(it,idx){
+  const num=String(idx+1).padStart(2,'0');
+  return `<div class="card ${it.cat}${it.done?' done-card':''}">
+    <div class="card-num"><span class="tag ${it.cat}">${it.cat==='place'?'PLACE':'EXPERIENCE'}</span> &nbsp;#${num}</div>
+    <div class="card-title">${esc(it.title)}</div>
+    ${it.note?`<div class="card-note">${esc(it.note)}</div>`:''}
+    <div class="card-footer">
+      <button class="done-btn${it.done?' done':''}" onclick="toggle('${it.id}')">${it.done?'✓ 回収済み':'○ 回収する'}</button>
+      <button class="del-btn" onclick="del('${it.id}')" title="削除">✕</button>
+    </div>
+  </div>`;
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function toggle(id){const i=items.find(x=>x.id===id);if(i){i.done=!i.done;save();render();}}
+function del(id){if(!confirm('削除しますか？'))return;items=items.filter(x=>x.id!==id);save();render();}
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    filter=btn.dataset.filter;
+    render();
+  });
+});
+document.getElementById('open-modal').addEventListener('click',()=>{
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('m-title').focus();
+});
+document.getElementById('close-modal').addEventListener('click',()=>{document.getElementById('overlay').classList.remove('open');});
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))document.getElementById('overlay').classList.remove('open');});
+document.getElementById('save-btn').addEventListener('click',()=>{
+  const title=document.getElementById('m-title').value.trim();
+  if(!title){document.getElementById('m-title').focus();return;}
+  items.unshift({
+    id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+    cat:document.getElementById('m-cat').value,
+    title,
+    note:document.getElementById('m-note').value.trim(),
+    done:false
+  });
+  save();render();
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('m-title').value='';
+  document.getElementById('m-note').value='';
+});
+
+load();
+</script>
+</body>
+</html>
